@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Auto Typer</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #f5f4f0;
+      color: #1a1a1a;
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+
+    .card {
+      background: #ffffff;
+      border-radius: 14px;
+      border: 1px solid #e0ddd6;
+      padding: 2rem;
+      width: 100%;
+      max-width: 680px;
+    }
+
+    h1 {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.3px;
+      margin-bottom: 0.25rem;
+      color: #111;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: #888;
+      margin-bottom: 1.75rem;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #999;
+      margin-bottom: 6px;
+    }
+
+    textarea, .output-box {
+      width: 100%;
+      border: 1px solid #e0ddd6;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 14px;
+      line-height: 1.6;
+      color: #1a1a1a;
+      background: #fafaf8;
+      resize: vertical;
+    }
+
+    textarea {
+      min-height: 110px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    textarea:focus { border-color: #aaa; background: #fff; }
+
+    .output-box {
+      min-height: 80px;
+      font-family: 'Courier New', monospace;
+      font-size: 14px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      background: #f5f4f0;
+      color: #1a1a1a;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 1.25rem;
+    }
+
+    .row label { margin-bottom: 0; white-space: nowrap; }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: #444;
+      height: 4px;
+      cursor: pointer;
+    }
+
+    .speed-val {
+      font-size: 13px;
+      font-weight: 600;
+      min-width: 62px;
+      color: #333;
+    }
+
+    .mode-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 1.25rem;
+    }
+
+    .mode-btn {
+      padding: 5px 14px;
+      border-radius: 99px;
+      border: 1px solid #ddd;
+      background: transparent;
+      font-size: 12px;
+      color: #666;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: inherit;
+    }
+
+    .mode-btn:hover { border-color: #aaa; color: #333; }
+    .mode-btn.sel { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+
+    .btns {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 1.25rem;
+    }
+
+    button.action {
+      padding: 8px 20px;
+      border-radius: 8px;
+      border: 1px solid #ddd;
+      background: transparent;
+      font-size: 14px;
+      color: #333;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    button.action:hover { background: #f0efe9; }
+    button.action.primary { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+    button.action.primary:hover { background: #333; }
+    button.action:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .progress {
+      height: 3px;
+      background: #e8e6e0;
+      border-radius: 2px;
+      margin-top: 1.25rem;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: #1a1a1a;
+      transition: width 0.1s linear;
+    }
+
+    .status {
+      font-size: 12px;
+      color: #aaa;
+      margin-top: 6px;
+      margin-bottom: 1rem;
+    }
+
+    .section { margin-top: 1.25rem; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Auto Typer</h1>
+    <p class="subtitle">Paste text, set your speed, and watch it type automatically.</p>
+
+    <label for="src">text to type</label>
+    <textarea id="src" placeholder="Paste your text here...">The quick brown fox jumps over the lazy dog. Adjust the speed and mode to suit your needs.</textarea>
+
+    <div class="row">
+      <label>speed</label>
+      <input type="range" id="speed" min="1" max="100" value="40" step="1" />
+      <span class="speed-val" id="speed-out">40 wpm</span>
+    </div>
+
+    <div class="mode-row">
+      <button class="mode-btn sel" id="m-word" onclick="setMode('word')">word by word</button>
+      <button class="mode-btn" id="m-char" onclick="setMode('char')">character by character</button>
+      <button class="mode-btn" id="m-line" onclick="setMode('line')">line by line</button>
+    </div>
+
+    <div class="btns">
+      <button class="action primary" id="btn-start" onclick="startTyping()">start</button>
+      <button class="action" id="btn-pause" onclick="pauseTyping()" disabled>pause</button>
+      <button class="action" id="btn-reset" onclick="resetTyping()" disabled>reset</button>
+      <button class="action" id="btn-copy" onclick="copyOutput()">copy result</button>
+    </div>
+
+    <div class="progress"><div class="progress-bar" id="prog"></div></div>
+    <div class="status" id="status">ready</div>
+
+    <div class="section">
+      <label>output</label>
+      <div class="output-box" id="out"></div>
+    </div>
+  </div>
+
+  <script>
+    let timer = null, chunks = [], idx = 0, paused = false, mode = 'word', typed = '';
+
+    const srcEl = document.getElementById('src');
+    const outEl = document.getElementById('out');
+    const progEl = document.getElementById('prog');
+    const statusEl = document.getElementById('status');
+    const speedEl = document.getElementById('speed');
+    const speedOutEl = document.getElementById('speed-out');
+    const btnStart = document.getElementById('btn-start');
+    const btnPause = document.getElementById('btn-pause');
+    const btnReset = document.getElementById('btn-reset');
+
+    speedEl.addEventListener('input', () => {
+      speedOutEl.textContent = speedEl.value + ' wpm';
+      if (timer) { clearInterval(timer); scheduleNext(); }
+    });
+
+    function setMode(m) {
+      mode = m;
+      ['word','char','line'].forEach(x => {
+        document.getElementById('m-'+x).classList.toggle('sel', x === m);
+      });
+    }
+
+    function getChunks(text) {
+      if (mode === 'char') return text.split('');
+      if (mode === 'line') return text.split('\n').map((l,i,a) => i < a.length-1 ? l+'\n' : l).filter(l => l !== '');
+      const words = [], re = /\S+\s*/g; let m;
+      while ((m = re.exec(text)) !== null) words.push(m[0]);
+      return words;
+    }
+
+    function getDelay() {
+      const wpm = parseInt(speedEl.value) || 40;
+      if (mode === 'char') return Math.round(60000 / (wpm * 5));
+      if (mode === 'line') return Math.round(60000 / (wpm / 5));
+      return Math.round(60000 / wpm);
+    }
+
+    function scheduleNext() { timer = setInterval(typeNext, getDelay()); }
+
+    function typeNext() {
+      if (idx >= chunks.length) {
+        clearInterval(timer); timer = null;
+        statusEl.textContent = 'done — ' + chunks.length + ' ' + (mode === 'char' ? 'chars' : mode === 'line' ? 'lines' : 'words') + ' typed';
+        btnPause.disabled = true; btnStart.disabled = true; return;
+      }
+      typed += chunks[idx]; outEl.textContent = typed; idx++;
+      const pct = Math.round((idx / chunks.length) * 100);
+      progEl.style.width = pct + '%';
+      statusEl.textContent = idx + ' / ' + chunks.length + ' (' + pct + '%)';
+    }
+
+    function startTyping() {
+      if (paused) {
+        paused = false; scheduleNext();
+        btnPause.textContent = 'pause'; btnStart.disabled = true; btnPause.disabled = false; return;
+      }
+      const text = srcEl.value.trim();
+      if (!text) { statusEl.textContent = 'paste some text first!'; return; }
+      chunks = getChunks(text); idx = 0; typed = '';
+      outEl.textContent = ''; progEl.style.width = '0%';
+      if (timer) clearInterval(timer);
+      scheduleNext();
+      btnStart.disabled = true; btnPause.disabled = false; btnReset.disabled = false;
+      statusEl.textContent = 'typing...';
+    }
+
+    function pauseTyping() {
+      if (!paused) {
+        clearInterval(timer); timer = null; paused = true;
+        btnPause.textContent = 'resume'; btnStart.disabled = false; btnStart.textContent = 'resume';
+      } else {
+        paused = false; scheduleNext();
+        btnPause.textContent = 'pause'; btnStart.disabled = true;
+      }
+    }
+
+    function resetTyping() {
+      clearInterval(timer); timer = null; paused = false;
+      idx = 0; typed = ''; chunks = [];
+      outEl.textContent = ''; progEl.style.width = '0%';
+      statusEl.textContent = 'ready';
+      btnStart.disabled = false; btnStart.textContent = 'start';
+      btnPause.disabled = true; btnPause.textContent = 'pause';
+      btnReset.disabled = true;
+    }
+
+    function copyOutput() {
+      const text = outEl.textContent;
+      if (!text) { statusEl.textContent = 'nothing to copy yet'; return; }
+      navigator.clipboard.writeText(text).then(() => {
+        statusEl.textContent = 'copied!';
+        setTimeout(() => { statusEl.textContent = ''; }, 1500);
+      });
+    }
+  </script>
+</body>
+</html>
